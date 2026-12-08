@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Painel de indicadores · Contagem</title>
+<title>Contagem Saúde 360 comp. qualidade eSF — Contagem/MG</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -17,14 +17,14 @@ p{margin:0;color:var(--muted)}
 .back-link{white-space:nowrap;color:var(--accent);font-weight:700;text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:8px 12px;background:var(--card)}
 .back-link:hover{background:var(--soft)}
 .filters,.card,.notice{background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 8px rgba(20,50,50,.04)}
-.filters{padding:16px;display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:14px;margin-bottom:16px}
+.filters{padding:16px;display:grid;grid-template-columns:minmax(120px,.8fr) minmax(230px,1.8fr) minmax(150px,1fr) minmax(170px,1.2fr) minmax(150px,1fr);gap:14px;margin-bottom:16px}
 label{display:block;color:var(--muted);font-size:.84rem;margin-bottom:5px}
 select{width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:6px;padding:9px 10px}
+select:disabled{color:var(--muted);background:#f4f6f5}
 :focus-visible{outline:3px solid #6bbeb0;outline-offset:2px}
-.indicator-name{display:flex;align-items:center;min-height:42px;font-weight:700;color:var(--ink)}
 .notice{padding:10px 14px;margin:0 0 16px;font-size:.88rem;color:var(--muted)}
 .notice strong{color:var(--ink)}
-.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px}
 .card{padding:18px}
 .metric-label{color:var(--muted);font-size:.9rem}
 .metric{font-size:2rem;font-weight:700;line-height:1.2;margin:9px 0 3px}
@@ -35,6 +35,7 @@ select{width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid
 .card .description{font-size:.84rem;color:var(--muted);margin:0 0 14px}
 .chart-wrap{width:100%;overflow-x:auto}
 .chart-wrap svg{display:block;width:100%;min-width:620px;height:auto}
+#evolution-chart svg{min-width:0}
 .table-card{padding:0;overflow:hidden}
 .table-heading{padding:18px 18px 4px}
 .table-wrap{max-height:510px;overflow:auto}
@@ -49,31 +50,33 @@ tr.selected{background:var(--soft)}
 .source-note{margin-top:16px;font-size:.82rem}
 .error{display:none;border-color:#e4b7b7;color:#842a2a;background:#fff3f3}
 @media(max-width:850px){.filters{grid-template-columns:repeat(2,minmax(140px,1fr))}.summary{grid-template-columns:repeat(2,1fr)}.chart-grid{grid-template-columns:1fr}}
-@media(max-width:520px){main{padding:20px 12px 36px}header{flex-direction:column}h1{font-size:1.45rem}.filters,.summary{grid-template-columns:1fr}.metric{font-size:1.8rem}}
+@media(max-width:520px){main{padding:20px 12px 36px}header{flex-direction:column}h1{font-size:1.45rem}.filters,.summary{grid-template-columns:1fr}.metric{font-size:1.8rem}#evolution-chart svg{min-width:620px}}
 </style>
 </head>
 <body>
 <main>
   <header>
     <div>
-      <h1>Painel de indicadores · Contagem</h1>
-      <p>Acompanhamento por competência dos dados preliminares do Siaps.</p>
+      <h1>Contagem Saúde 360 comp. qualidade eSF — Contagem/MG</h1>
+      <p>Painel de acompanhamento dos indicadores por competência extraídos do SIAPS</p>
     </div>
     <a class="back-link" href="index.html">Voltar à calculadora</a>
   </header>
 
   <section class="filters" aria-label="Filtros do painel">
     <div>
-      <label for="month-filter">Competência</label>
+      <label for="month-filter">Mês</label>
       <select id="month-filter"></select>
     </div>
     <div>
-      <label>Indicador disponível nos arquivos</label>
-      <div class="indicator-name">Cuidado na Gestação e Puerpério</div>
+      <label for="indicator-filter">Indicador</label>
+      <select id="indicator-filter"></select>
     </div>
     <div>
-      <label for="type-filter">Tipo de equipe</label>
-      <select id="type-filter"></select>
+      <label for="district-filter">Distrito Sanitário</label>
+      <select id="district-filter" disabled aria-describedby="data-scope">
+        <option>Não informado nos arquivos</option>
+      </select>
     </div>
     <div>
       <label for="establishment-filter">Estabelecimento</label>
@@ -85,69 +88,81 @@ tr.selected{background:var(--soft)}
     </div>
   </section>
 
-  <p class="notice"><strong>Recorte disponível:</strong> este painel usa os relatórios enviados de jan/26 a mar/26. Eles contêm apenas este indicador e não incluem distrito sanitário; por isso, os filtros e comparações refletem somente os dados presentes nos arquivos.</p>
+  <p class="notice" id="data-scope"><strong>Dados disponíveis:</strong> os arquivos enviados cobrem “Cuidado na Gestação e Puerpério” de JAN/26 a MAR/26. Os demais indicadores e competências aparecem nos filtros, mas precisam dos respectivos relatórios para gerar resultados. Os CSVs não incluem distrito sanitário.</p>
+  <p class="notice" id="empty-data" role="status" hidden></p>
   <p class="notice error" id="load-error" role="alert"></p>
 
   <section class="summary" aria-label="Resumo da competência">
     <article class="card">
-      <div class="metric-label">Nota da equipe selecionada</div>
+      <div class="metric-label">Nota da Equipe</div>
       <div class="metric" id="team-score">—</div>
-      <div class="metric-foot" id="team-caption">Selecione uma equipe na tabela ou no filtro.</div>
+      <div class="metric-foot" id="team-caption">Selecione uma equipe na tabela.</div>
     </article>
     <article class="card">
-      <div class="metric-label" id="average-label">Média municipal ponderada</div>
+      <div class="metric-label">Média do Distrito</div>
+      <div class="metric" id="district-score">—</div>
+      <div class="metric-foot">O distrito não está identificado nos arquivos enviados.</div>
+    </article>
+    <article class="card">
+      <div class="metric-label">Média do Município</div>
       <div class="metric" id="municipality-score">—</div>
-      <div class="metric-foot">Razão entre a soma das boas práticas e o total de gestantes/puérperas.</div>
-    </article>
-    <article class="card">
-      <div class="metric-label">Equipes no recorte</div>
-      <div class="metric" id="team-count">—</div>
-      <div class="metric-foot">Após aplicar os filtros da competência.</div>
-    </article>
-    <article class="card">
-      <div class="metric-label">Gestantes e puérperas</div>
-      <div class="metric" id="people-count">—</div>
-      <div class="metric-foot">Total vinculado às equipes no recorte.</div>
+      <div class="metric-foot">Contagem/MG · média ponderada do município.</div>
     </article>
   </section>
 
   <section class="chart-grid">
     <article class="card">
-      <h2>Evolução mensal</h2>
-      <p class="description" id="evolution-caption">Média municipal ponderada e, quando selecionada, a nota da equipe.</p>
+      <h2>Evolução Mensal</h2>
+      <p class="description" id="evolution-caption">Média do Município (Contagem/MG) e, quando selecionada, a nota da equipe.</p>
       <div class="chart-wrap" id="evolution-chart"></div>
     </article>
-    <article class="card">
-      <h2>Resultados dos subindicadores</h2>
-      <p class="description" id="subindicator-caption">Média de registros por equipe no recorte atual.</p>
-      <div class="chart-wrap" id="subindicator-chart"></div>
-    </article>
+    <section class="card table-card">
+      <div class="table-heading">
+        <h2>Visão Operacional das Equipes</h2>
+        <p class="description">Selecione o nome da equipe para ver a nota e os subindicadores.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Equipe</th><th>Estabelecimento</th><th>Tipo</th><th class="numeric">Denominador</th><th class="numeric">Nota</th></tr>
+          </thead>
+          <tbody id="team-rows"></tbody>
+        </table>
+      </div>
+    </section>
   </section>
 
-  <section class="card table-card">
-    <div class="table-heading">
-      <h2>Visão operacional das equipes</h2>
-      <p class="description">Selecione o nome da equipe para ver a nota e os subindicadores.</p>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr><th>Equipe</th><th>Estabelecimento</th><th>Tipo</th><th class="numeric">Gestantes/puérperas</th><th class="numeric">Nota</th></tr>
-        </thead>
-        <tbody id="team-rows"></tbody>
-      </table>
-    </div>
+  <section class="card">
+    <h2>Diagnóstico por Subindicador</h2>
+    <p class="description" id="subindicator-caption">Média de registros por equipe no recorte atual.</p>
+    <div class="chart-wrap" id="subindicator-chart"></div>
   </section>
 
-  <p class="source-note">Fonte: Relatórios Qualidade – Visão por Competência, Ministério da Saúde / Siaps. Os valores são apresentados conforme os arquivos fornecidos.</p>
+  <p class="source-note">Fonte: Relatórios Qualidade – Visão por Competência, Ministério da Saúde / SIAPS. Os valores são apresentados conforme os arquivos fornecidos.</p>
 </main>
 
 <script>
 const MONTHS = [
   {label:"JAN/26",file:"data/competencia-jan-26.csv"},
   {label:"FEV/26",file:"data/competencia-fev-26.csv"},
-  {label:"MAR/26",file:"data/competencia-mar-26.csv"}
+  {label:"MAR/26",file:"data/competencia-mar-26.csv"},
+  {label:"ABR/26",file:null},
+  {label:"MAI/26",file:null},
+  {label:"JUN/26",file:null},
+  {label:"JUL/26",file:null},
+  {label:"AGO/26",file:null},
+  {label:"SET/26",file:null}
 ];
+const INDICATORS = [
+  "Cuidado da mulher na prevenção do câncer",
+  "Cuidado da pessoa com Diabetes",
+  "Cuidado da pessoa com Hipertensão",
+  "Cuidado da pessoa idosa",
+  "Cuidado na Gestação e Puerpério",
+  "Cuidado no desenvolvimento infantil",
+  "Mais Acesso à APS"
+];
+const AVAILABLE_INDICATOR = "Cuidado na Gestação e Puerpério";
 const SUBINDICATORS = [
   "1ª consulta até a 12ª semana",
   "7 consultas durante a gestação",
@@ -162,6 +177,7 @@ const SUBINDICATORS = [
   "Atividade de saúde bucal na gestação"
 ];
 const formatNumber = value => new Intl.NumberFormat("pt-BR",{maximumFractionDigits:2}).format(value);
+const formatScore = value => new Intl.NumberFormat("en-US",{minimumFractionDigits:1,maximumFractionDigits:1}).format(value);
 const escapeHTML = value => String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 let records = [];
 let currentTeamKey = "";
@@ -188,10 +204,14 @@ function parseNumber(value){
   return number;
 }
 async function loadReport(month){
+  if(!month.file) return [];
   const response=await fetch(month.file);
   if(!response.ok) throw new Error(`Não foi possível carregar ${month.label} (HTTP ${response.status}).`);
   const text=(await response.text()).replace(/^\uFEFF/,"");
   const lines=text.split(/\r?\n/);
+  const indicatorLine=lines.find(line=>/^Indicador:/i.test(line.trim()));
+  if(!indicatorLine) throw new Error(`O indicador não foi informado no arquivo ${month.file}.`);
+  const indicator=indicatorLine.slice(indicatorLine.indexOf(":")+1).trim();
   const headerIndex=lines.findIndex(line=>line.startsWith("CNES;"));
   if(headerIndex<0) throw new Error(`O cabeçalho de dados não foi encontrado no arquivo ${month.file}.`);
   const headers=parseLine(lines[headerIndex]);
@@ -200,6 +220,7 @@ async function loadReport(month){
     if(values.length!==headers.length) throw new Error(`Linha ${headerIndex+index+2} inválida em ${month.file}: eram esperadas ${headers.length} colunas, mas foram encontradas ${values.length}.`);
     const team={
       month:month.label,
+      indicator,
       cnes:values[0],
       establishment:values[1],
       establishmentType:values[2],
@@ -227,11 +248,11 @@ function setOptions(select,options,selected,allLabel){
 }
 function currentMonthRows(){
   const month=document.getElementById("month-filter").value;
-  return records.filter(record=>record.month===month);
+  const indicator=document.getElementById("indicator-filter").value;
+  return records.filter(record=>record.month===month&&record.indicator===indicator);
 }
 function updateDependentFilters(){
-  const type=document.getElementById("type-filter").value;
-  const monthRows=currentMonthRows().filter(record=>!type||record.type===type);
+  const monthRows=currentMonthRows();
   const establishmentSelect=document.getElementById("establishment-filter");
   const oldEstablishment=establishmentSelect.value;
   const establishments=[...new Set(monthRows.map(record=>record.establishment))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
@@ -249,11 +270,10 @@ function updateDependentFilters(){
   currentTeamKey=teamSelect.value;
 }
 function filteredRows(){
-  const type=document.getElementById("type-filter").value;
   const establishment=document.getElementById("establishment-filter").value;
+  const team=document.getElementById("team-filter").value;
   return currentMonthRows().filter(record=>
-    (!type||record.type===type)&&
-    (!establishment||record.establishment===establishment)
+    (!establishment||record.establishment===establishment)&&(!team||record.key===team)
   );
 }
 function weightedScore(rows){
@@ -265,19 +285,23 @@ function currentTeam(rows){
   return rows.find(row=>row.key===document.getElementById("team-filter").value)||null;
 }
 function renderEvolution(){
-  const type=document.getElementById("type-filter").value;
-  const establishment=document.getElementById("establishment-filter").value;
+  const indicator=document.getElementById("indicator-filter").value;
   const teamKey=document.getElementById("team-filter").value;
-  const scopeLabel=establishment?"Estabelecimento selecionado":type?`Município · ${type}`:"Município";
+  const scopeLabel="Contagem/MG";
   const municipal=MONTHS.map(month=>{
-    const rows=records.filter(row=>row.month===month.label&&(!type||row.type===type)&&(!establishment||row.establishment===establishment));
+    const rows=records.filter(row=>row.month===month.label&&row.indicator===indicator);
     return weightedScore(rows);
   });
   const selected=MONTHS.map(month=>{
-    const row=records.find(item=>item.month===month.label&&item.key===teamKey);
+    const row=records.find(item=>item.month===month.label&&item.indicator===indicator&&item.key===teamKey);
     return row?row.score:null;
   });
   const available=[...municipal,...(teamKey?selected:[])].filter(value=>value!==null);
+  document.getElementById("evolution-caption").textContent=`Média do Município (${scopeLabel}); a linha da equipe aparece quando selecionada.`;
+  if(!available.length){
+    document.getElementById("evolution-chart").innerHTML='<div class="empty">Sem dados disponíveis para este indicador nas competências carregadas.</div>';
+    return;
+  }
   const max=Math.max(50,Math.ceil(Math.max(...available,0)/10)*10);
   const width=760,height=300,left=58,right=18,top=18,bottom=48;
   const plotWidth=width-left-right,plotHeight=height-top-bottom;
@@ -297,8 +321,7 @@ function renderEvolution(){
       return `${command}${x(index)},${y(value)}`;
     }).filter(Boolean).join(" ");
   };
-  const dots=(values,color,label)=>values.map((value,index)=>value===null?"":`<circle cx="${x(index)}" cy="${y(value)}" r="4" fill="${color}"><title>${label} · ${MONTHS[index].label}: ${formatNumber(value)}</title></circle>`).join("");
-  document.getElementById("evolution-caption").textContent=`Média ponderada: ${scopeLabel}; a linha da equipe aparece quando uma equipe está selecionada.`;
+  const dots=(values,color,label)=>values.map((value,index)=>value===null?"":`<circle cx="${x(index)}" cy="${y(value)}" r="4" fill="${color}"><title>${label} · ${MONTHS[index].label}: ${formatScore(value)}</title></circle>`).join("");
   document.getElementById("evolution-chart").innerHTML=`
     <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Evolução mensal das notas">
       <style>.grid-line{stroke:#e6ecea;stroke-dasharray:3 4}.axis-label{fill:#738582;font:12px system-ui}.municipal-line{fill:none;stroke:var(--chart);stroke-width:3}.team-line{fill:none;stroke:var(--chart-alt);stroke-width:3}</style>
@@ -310,6 +333,11 @@ function renderEvolution(){
     <p class="description"><span style="color:var(--chart)">●</span> ${scopeLabel}${teamKey?` &nbsp; <span style="color:var(--chart-alt)">●</span> Equipe selecionada`:""}</p>`;
 }
 function renderSubindicators(rows,team){
+  if(!rows.length){
+    document.getElementById("subindicator-caption").textContent="Não há dados na competência e no indicador selecionados.";
+    document.getElementById("subindicator-chart").innerHTML='<div class="empty">Sem dados para exibir.</div>';
+    return;
+  }
   const values=team?team.subindicators:SUBINDICATORS.map((_,index)=>
     rows.length?rows.reduce((sum,row)=>sum+row.subindicators[index],0)/rows.length:0
   );
@@ -344,34 +372,34 @@ function renderTable(rows,team){
       <td>${escapeHTML(row.establishment)}</td>
       <td>${escapeHTML(row.type)}</td>
       <td class="numeric">${formatNumber(row.denominator)}</td>
-      <td class="numeric">${formatNumber(row.score)}</td>
+      <td class="numeric">${formatScore(row.score)}</td>
     </tr>`).join("");
 }
 function render(){
   const rows=filteredRows();
   const team=currentTeam(rows);
-  const type=document.getElementById("type-filter").value;
-  const establishment=document.getElementById("establishment-filter").value;
-  const municipality=weightedScore(rows);
-  const people=rows.reduce((total,row)=>total+row.denominator,0);
-  document.getElementById("team-score").textContent=team?formatNumber(team.score):"—";
-  document.getElementById("team-caption").textContent=team?`${team.name} · ${team.establishment}`:"Selecione uma equipe na tabela ou no filtro.";
-  document.getElementById("average-label").textContent=establishment?"Média ponderada do estabelecimento":type?`Média municipal ponderada · ${type}`:"Média municipal ponderada";
-  document.getElementById("municipality-score").textContent=municipality===null?"—":formatNumber(municipality);
-  document.getElementById("team-count").textContent=formatNumber(rows.length);
-  document.getElementById("people-count").textContent=formatNumber(people);
+  const month=document.getElementById("month-filter").value;
+  const indicator=document.getElementById("indicator-filter").value;
+  const municipality=weightedScore(currentMonthRows());
+  document.getElementById("team-score").textContent=team?formatScore(team.score):"—";
+  document.getElementById("team-caption").textContent=team?`${team.name} · ${team.establishment}`:"Selecione uma equipe na tabela.";
+  document.getElementById("district-score").textContent="—";
+  document.getElementById("municipality-score").textContent=municipality===null?"—":formatScore(municipality);
+  const emptyData=document.getElementById("empty-data");
+  emptyData.hidden=rows.length>0;
+  if(!rows.length) emptyData.textContent=`Sem dados para “${indicator}” em ${month}. Os relatórios disponíveis cobrem somente “${AVAILABLE_INDICATOR}” de JAN/26 a MAR/26.`;
   renderEvolution();
   renderSubindicators(rows,team);
   renderTable(rows,team);
 }
 function initializeFilters(){
   setOptions(document.getElementById("month-filter"),MONTHS.map(month=>({value:month.label,label:month.label})),"MAR/26");
-  setOptions(document.getElementById("type-filter"),[...new Set(records.map(record=>record.type))].sort().map(type=>({value:type,label:type})),"","Todos os tipos");
+  setOptions(document.getElementById("indicator-filter"),INDICATORS.map(indicator=>({value:indicator,label:indicator})),AVAILABLE_INDICATOR);
   updateDependentFilters();
   render();
 }
 document.querySelector(".filters").addEventListener("change",event=>{
-  if(event.target.id==="month-filter"||event.target.id==="type-filter"||event.target.id==="establishment-filter"){
+  if(event.target.id==="month-filter"||event.target.id==="indicator-filter"||event.target.id==="establishment-filter"){
     currentTeamKey="";
     updateDependentFilters();
   }else if(event.target.id==="team-filter"){
