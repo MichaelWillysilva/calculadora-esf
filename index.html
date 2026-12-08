@@ -26,6 +26,11 @@ h1{font-size:1.6rem;margin:0 0 4px}
 .team{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:12px;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
 .components{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .component{border:1px solid var(--line);border-radius:4px;padding:10px}
+.component h2{font-size:1.05rem;margin:0 0 10px}
+.quality-indicators{display:grid;grid-template-columns:1fr;gap:8px}
+.quality-indicators>div{display:grid;grid-template-columns:1fr 150px;gap:8px;align-items:center}
+.quality-indicators label{margin:0}
+.quality-indicators select{width:150px}
 .component .value{display:block;margin-top:8px;font-weight:700}
 .quantity input{max-width:180px}
 label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}
@@ -40,7 +45,9 @@ button.link{border:0;background:none;color:var(--muted);text-decoration:underlin
 .break{display:flex;gap:24px;flex-wrap:wrap}
 .break span{display:block;font-size:.85rem;opacity:.85}
 .note{color:var(--muted);font-size:.85rem;margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
-@media(max-width:700px){body{background-attachment:scroll,scroll;background-position:center top,center top;background-size:cover,cover}.intro{align-items:flex-start;flex-direction:column}.brand-logo{height:44px;max-width:80vw}.rules,.components{grid-template-columns:1fr}.team{grid-template-columns:1fr 1fr}.components{grid-column:1/-1}}
+.note p{margin:0 0 8px}
+.note p:last-child{margin-bottom:0}
+@media(max-width:700px){body{background-attachment:scroll,scroll;background-position:center top,center top;background-size:cover,cover}.intro{align-items:flex-start;flex-direction:column}.brand-logo{height:44px;max-width:80vw}.rules,.components{grid-template-columns:1fr}.team{grid-template-columns:1fr 1fr}.components{grid-column:1/-1}.quality-indicators>div{grid-template-columns:minmax(0,1fr) 135px}.quality-indicators select{width:135px}}
 </style>
 </head>
 <body>
@@ -48,7 +55,7 @@ button.link{border:0;background:none;color:var(--muted);text-decoration:underlin
   <header class="intro">
     <div>
       <h1>Calculadora de Qualidade</h1>
-      <p class="sub">Some o valor fixo de cada equipe aos valores de até dois componentes.</p>
+      <p class="sub">Informe a classificação de Vínculo e avalie os sete indicadores de Qualidade.</p>
     </div>
     <img class="brand-logo" src="assets/logo-pra-saude.png" alt="Pra Saúde Avançar">
     <img class="brand-gif" src="assets/ze-gotinha-1.gif" alt="Zé Gotinha animado">
@@ -83,37 +90,77 @@ button.link{border:0;background:none;color:var(--muted);text-decoration:underlin
       <div><span>Componentes: qualidade</span><b id="tQual"></b></div>
     </div>
   </section>
-  <p class="note">Informe quantas equipes iguais esta linha representa. A quantidade multiplica o valor fixo e os componentes selecionados; você pode escolher 1, 2, 3 ou 5 ou digitar outra quantidade.</p>
+  <p class="note">Informe quantas equipes iguais esta linha representa. A quantidade multiplica o valor fixo e os componentes classificados; você pode escolher 1, 2, 3 ou 5 ou digitar outra quantidade.</p>
+  <section class="note" aria-label="Como os componentes são calculados">
+    <p><b>Qualidade:</b> calcula-se cada indicador por mês e usa-se a média dos meses do quadrimestre. Cada indicador tem fórmula e subindicadores próprios, detalhados nas Notas Metodológicas do Ministério e no Guia Prático Sobre os Indicadores do Brasil 360. Em geral, considera-se a proporção de usuários que atingiram a meta entre os usuários com a mesma condição no território.</p>
+    <p>A média quadrimestral gera um conceito: Ótimo (1,0), Bom (0,75), Suficiente (0,5) ou Regular (0,25). Multiplica-se esse conceito pelo peso de cada indicador; a soma resulta na nota de Qualidade, de 0 a 10.</p>
+    <p><b>Faixas de classificação:</b> Qualidade: acima de 7,5 = Ótimo; de 5 a 7,5 = Bom; de 2,6 a 4,9 = Suficiente; abaixo de 2,6 = Regular. Vínculo e acompanhamento territorial: acima de 8,5 = Ótimo; de 7 a 8,5 = Bom; de 5 a 6,9 = Suficiente; abaixo de 5 = Regular.</p>
+    <p>O pagamento mensal é definido pela classificação final de cada componente, não por eixo. Os 15 indicadores não são somados entre si; cada tipo de equipe tem sua própria nota de 0 a 10.</p>
+  </section>
   <img class="footer-logo" src="assets/logos-sus-contagem.png" alt="SUS e Prefeitura de Contagem">
 </main>
 
 <script>
-const COMPONENTS = ["Vínculo e acompanhamento","Qualidade"];
 const LEVELS = ["Regular","Suficiente","Bom","Ótimo"];
+const QUALITY_INDICATORS = [
+  {label:"C1 Mais acesso",weight:1},
+  {label:"C2 Desenvolvimento infantil",weight:2},
+  {label:"C3 Gestação e puerpério",weight:2},
+  {label:"C4 Pessoa com diabetes",weight:1},
+  {label:"C5 Pessoa com hipertensão",weight:1},
+  {label:"C6 Pessoa idosa",weight:1},
+  {label:"C7 Prevenção do câncer (mulheres)",weight:2}
+];
+const QUALITY_POINTS = [0.25,0.5,0.75,1];
 const TEAM_TYPES = {
   esf: {label:"eSF",fixed:12000,values:[2000,4000,6000,8000]},
   eap30: {label:"eAP 30H",fixed:7200,values:[1000,2000,3000,4000]},
   eap20: {label:"eAP 20H",fixed:4800,values:[750,1500,2250,3000]}
 };
 const brl = v => v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
-let teams = [{tipo:"esf",nome:"eSF 1",quantity:1,components:[{comp:0,nivel:0},null]}];
+let teams = [{tipo:"esf",nome:"eSF 1",quantity:1,vinculo:null,quality:Array(QUALITY_INDICATORS.length).fill(null)}];
 const esc = s => s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
-function levelOptions(tipo,sel){
-  return LEVELS.map((name,i)=>`<option value="${i}"${i===sel?" selected":""}>${name} (${brl(TEAM_TYPES[tipo].values[i])})</option>`).join("");
+function levelOptions(sel){
+  return `<option value="">Selecione</option>${LEVELS.map((name,i)=>`<option value="${i}"${i===sel?" selected":""}>${name}</option>`).join("")}`;
 }
-function componentSlot(team,index,teamIndex){
-  const component=team.components[index];
-  return `<div class="component">
-    <label for="c${teamIndex}-${index}">Componente ${index+1}</label>
-    <select id="c${teamIndex}-${index}" data-i="${teamIndex}" data-slot="${index}" data-k="comp">
-      <option value=""${component===null?" selected":""}>Sem componente</option>
-      ${COMPONENTS.map((name,i)=>`<option value="${i}"${component&&component.comp===i?" selected":""}>${name}</option>`).join("")}
-    </select>
-    ${component?`<label for="l${teamIndex}-${index}" style="margin-top:8px">Classificação</label>
-    <select id="l${teamIndex}-${index}" data-i="${teamIndex}" data-slot="${index}" data-k="nivel">${levelOptions(team.tipo,component.nivel)}</select>
-    <span class="value">${brl(TEAM_TYPES[team.tipo].values[component.nivel])}</span>`:""}
-  </div>`;
+function qualityScore(team){
+  if(team.quality.some(level=>level===null)) return null;
+  return team.quality.reduce((score,level,index)=>score+QUALITY_POINTS[level]*QUALITY_INDICATORS[index].weight,0);
+}
+function qualityLevel(score){
+  if(score===null) return null;
+  if(score>7.5) return 3;
+  if(score>=5) return 2;
+  if(score>=2.6) return 1;
+  return 0;
+}
+function qualityCard(team,teamIndex){
+  const score=qualityScore(team), level=qualityLevel(score);
+  const indicators=QUALITY_INDICATORS.map((indicator,index)=>`
+    <div>
+      <label for="q${teamIndex}-${index}">${indicator.label} · peso ${indicator.weight}</label>
+      <select id="q${teamIndex}-${index}" data-i="${teamIndex}" data-indicator="${index}" data-k="qualityLevel" aria-label="${indicator.label}, peso ${indicator.weight}">
+        ${levelOptions(team.quality[index])}
+      </select>
+    </div>`).join("");
+  const result=score===null
+    ?`Nota parcial: ${team.quality.reduce((total,value,index)=>total+(value===null?0:QUALITY_POINTS[value]*QUALITY_INDICATORS[index].weight),0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})} / 10 · classifique os 7 indicadores`
+    :`Nota final: ${score.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})} / 10 · ${LEVELS[level]} · ${brl(TEAM_TYPES[team.tipo].values[level])}`;
+  return `<section class="component">
+    <h2>Qualidade</h2>
+    <div class="quality-indicators">${indicators}</div>
+    <span class="value">${result}</span>
+  </section>`;
+}
+function vinculoCard(team,teamIndex){
+  const level=team.vinculo;
+  return `<section class="component">
+    <h2>Vínculo e acompanhamento</h2>
+    <label for="v${teamIndex}">Classificação</label>
+    <select id="v${teamIndex}" data-i="${teamIndex}" data-k="vinculoLevel">${levelOptions(level)}</select>
+    ${level===null?"":`<span class="value">${brl(TEAM_TYPES[team.tipo].values[level])}</span>`}
+  </section>`;
 }
 function render(){
   const box = document.getElementById("teams");
@@ -121,7 +168,7 @@ function render(){
     <div class="team">
       <div><label for="n${i}">Equipe</label><input id="n${i}" value="${esc(t.nome)}" data-i="${i}" data-k="nome"></div>
       <div><label>Valor fixo · ${TEAM_TYPES[t.tipo].label}</label><strong>${brl(TEAM_TYPES[t.tipo].fixed)}</strong></div>
-      <div class="components">${componentSlot(t,0,i)}${componentSlot(t,1,i)}</div>
+      <div class="components">${qualityCard(t,i)}${vinculoCard(t,i)}</div>
       <div class="quantity"><label for="q${i}">Quantidade</label><input id="q${i}" type="number" min="1" step="1" list="quantity-options" value="${t.quantity}" data-i="${i}" data-k="quantity" aria-label="Quantidade de ${esc(t.nome)}"></div>
       ${teams.length>1?`<div class="row-actions"><span></span><button class="link" data-rm="${i}">Remover equipe</button></div>`:""}
     </div>`).join("");
@@ -129,8 +176,11 @@ function render(){
 }
 function totals(){
   const n = teams.reduce((sum,t)=>sum+t.quantity,0);
-  const vin = teams.reduce((sum,t)=>sum+t.quantity*t.components.reduce((total,c)=>total+(c&&c.comp===0?TEAM_TYPES[t.tipo].values[c.nivel]:0),0),0);
-  const qual = teams.reduce((sum,t)=>sum+t.quantity*t.components.reduce((total,c)=>total+(c&&c.comp===1?TEAM_TYPES[t.tipo].values[c.nivel]:0),0),0);
+  const vin = teams.reduce((sum,t)=>sum+t.quantity*(t.vinculo===null?0:TEAM_TYPES[t.tipo].values[t.vinculo]),0);
+  const qual = teams.reduce((sum,t)=>{
+    const level=qualityLevel(qualityScore(t));
+    return sum+t.quantity*(level===null?0:TEAM_TYPES[t.tipo].values[level]);
+  },0);
   const fixo = teams.reduce((sum,t)=>sum+t.quantity*TEAM_TYPES[t.tipo].fixed,0);
   document.getElementById("count").textContent = n;
   document.getElementById("tVin").textContent = brl(vin);
@@ -157,13 +207,10 @@ document.getElementById("teams").addEventListener("change",e=>{
   }
 });
 document.getElementById("teams").addEventListener("change",e=>{
-  const {i,k,slot}=e.target.dataset; if(i===undefined||slot===undefined) return;
-  const team=teams[+i], index=+slot;
-  if(k==="comp"){
-    team.components[index]=e.target.value===""?null:{comp:+e.target.value,nivel:team.components[index]?.nivel??0};
-  }else if(k==="nivel"&&team.components[index]){
-    team.components[index].nivel=+e.target.value;
-  }
+  const {i,k,indicator}=e.target.dataset; if(i===undefined) return;
+  const team=teams[+i];
+  if(k==="vinculoLevel") team.vinculo=e.target.value===""?null:+e.target.value;
+  if(k==="qualityLevel"&&indicator!==undefined) team.quality[+indicator]=e.target.value===""?null:+e.target.value;
   render();
 });
 document.getElementById("teams").addEventListener("click",e=>{
@@ -173,7 +220,7 @@ document.getElementById("teams").addEventListener("click",e=>{
 document.querySelectorAll("[data-add]").forEach(button=>button.addEventListener("click",()=>{
   const tipo=button.dataset.add, label=TEAM_TYPES[tipo].label;
   const count=teams.filter(t=>t.tipo===tipo).length+1;
-  teams.push({tipo,nome:`${label} ${count}`,quantity:1,components:[null,null]}); render();
+  teams.push({tipo,nome:`${label} ${count}`,quantity:1,vinculo:null,quality:Array(QUALITY_INDICATORS.length).fill(null)}); render();
 }));
 render();
 </script>
